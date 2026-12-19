@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EARNVERSE — Complete Tasks. Earn Rewards.</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+  :root {
+    --emerald: #00D68F;
+    --emerald-dim: rgba(0, 214, 143, 0.14);
+    --black: #0B0F12;
+    --charcoal: #151C21;
+    --charcoal-2: #1B242A;
+    --line: rgba(255, 255, 255, 0.07);
+    --text: #FFFFFF;
+    --muted: #8A96A0;
+    --warn: #F5B94A;
+    --danger: #FF6B6B;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: var(--black); color: var(--text); font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  button, input, select { font: inherit; color: inherit; }
+  img, svg { display: block; }
+  .container { width: min(1200px, 92%); margin: 0 auto; }
+  .muted { color: var(--muted); }
+  .emerald { color: var(--emerald); }
+
+  /* ---------- Demo badge ---------- */
+  .demo-tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--warn); background: rgba(245,185,74,.12); border: 1px solid rgba(245,185,74,.3); padding: 2px 8px; border-radius: 999px; vertical-align: middle; }
+  .demo-banner { background: rgba(245,185,74,.08); border: 1px solid rgba(245,185,74,.25); color: #F7D08A; border-radius: var(--radius-sm); padding: 10px 14px; font-size: 13px; margin-bottom: 22px; }
+
+  /* ---------- Buttons ---------- */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 20px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; font-weight: 600; font-size: 15px; transition: background .2s, border-color .2s, transform .15s, color .2s; white-space: nowrap; }
+  .btn:active { transform: scale(.98); }
+  .btn-primary { background: var(--emerald); color: #04110C; }
+  .btn-primary:hover { background: #22E3A3; }
+  .btn-ghost { background: transparent; border-color: rgba(255,255,255,.14); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--emerald); color: var(--emerald); }
+  .btn-sm { padding: 7px 14px; font-size: 13px; }
+  .btn-block { width: 100%; }
+  .btn:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--emerald); outline-offset: 2px; }
+
+  /* ---------- Cards ---------- */
+  .card { background: var(--charcoal); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; transition: border-color .2s, transform .2s; }
+  .card:hover { border-color: rgba(0,214,143,.25); }
+  .card.static:hover { border-color: var(--line); }
+  .card h3 { font-size: 17px; font-weight: 600; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 14px; }
+
+  /* ---------- Header / nav ---------- */
+  header.site { position: sticky; top: 0; z-index: 50; background: rgba(11,15,18,.86); backdrop-filter: blur(12px); border-bottom: 1px solid var(--line); }
+  .nav-wrap { display: flex; align-items: center; justify-content: space-between; height: 66px; gap: 16px; }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .04em; font-size: 19px; }
+  .logo-mark { width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #4DFFC0, var(--emerald) 55%, #00A86B); display: grid; place-items: center; box-shadow: 0 0 18px rgba(0,214,143,.35); }
+  .logo-mark span { color: #04110C; font-weight: 900; font-size: 15px; }
+  .logo span.accent { color: var(--emerald); }
+  nav.main { display: flex; gap: 4px; align-items: center; }
+  nav.main a { padding: 8px 12px; border-radius: 8px; font-size: 14px; color: var(--muted); transition: color .2s, background .2s; }
+  nav.main a:hover { color: var(--text); background: rgba(255,255,255,.04); }
+  nav.main a.active { color: var(--emerald); background: var(--emerald-dim); }
+  .nav-cta { margin-left: 8px; }
+  .menu-btn { display: none; background: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; cursor: pointer; color: var(--text); }
+  .mobile-menu { display: none; border-top: 1px solid var(--line); padding: 10px 0 16px; }
+  .mobile-menu a { display: block; padding: 11px 4px; color: var(--muted); border-bottom: 1px solid var(--line); }
+  .mobile-menu a.active { color: var(--emerald); }
+  .mobile-menu.open { display: block; }
+
+  @media (max-width: 1080px) {
+    nav.main { display: none; }
+    .menu-btn { display: inline-block; }
+  }
+
+  /* ---------- Layout sections ---------- */
+  main { min-height: calc(100vh - 66px - 200px); padding: 40px 0 70px; }
+  .page-head { margin-bottom: 28px; }
+  .page-head h1 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 6px; }
+  .page-head p { color: var(--muted); max-width: 680px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .stack { display: flex; flex-direction: column; gap: 18px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .section { padding: 64px 0; border-top: 1px solid var(--line); }
+  .section-head { text-align: center; max-width: 620px; margin: 0 auto 40px; }
+  .section-head h2 { font-size: 30px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 10px; }
+  .section-head p { color: var(--muted); }
+
+  @media (max-width: 960px) {
+    .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 640px) {
+    .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    .page-head h1 { font-size: 24px; }
+    .section-head h2 { font-size: 24px; }
+    .section { padding: 44px 0; }
+  }
+
+  /* ---------- Hero ---------- */
+  .hero { padding: 80px 0 70px; position: relative; overflow: hidden; }
+  .hero::before { content: ""; position: absolute; inset: -20% -10% auto; height: 520px; background: radial-gradient(closest-side, rgba(0,214,143,.18), transparent 70%); pointer-events: none; }
+  .hero-inner { position: relative; display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
+  .eyebrow-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; background: var(--emerald-dim); color: var(--emerald); border-radius: 999px; font-size: 13px; font-weight: 600; margin-bottom: 22px; }
+  .hero h1 { font-size: 52px; line-height: 1.08; font-weight: 800; letter-spacing: -.03em; margin-bottom: 18px; }
+  .hero h1 em { font-style: normal; color: var(--emerald); }
+  .hero p.lead { font-size: 18px; color: var(--muted); max-width: 520px; margin-bottom: 30px; }
+  .hero-ctas { display: flex; gap: 12px; flex-wrap: wrap; }
+  .hero-note { margin-top: 18px; font-size: 13px; color: var(--muted); }
+
+  .hero-visual { position: relative; }
+  .phone { background: var(--charcoal); border: 1px solid var(--line); border-radius: 26px; padding: 20px; box-shadow: 0 30px 60px rgba(0,0,0,.45); }
+  .coin-stack { display: flex; align-items: center; justify-content: center; height: 140px; position: relative; }
+  .big-coin { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle at 32% 28%, #7BFFD2, var(--emerald) 45%, #00986A 100%); display: grid; place-items: center; box-shadow: 0 0 40px rgba(0,214,143,.35), inset 0 -8px 16px rgba(0,0,0,.2); }
+  .big-coin span { font-size: 34px; font-weight: 900; color: #04110C; }
+  .mini-rows { margin-top: 10px; display: grid; gap: 10px; }
+  .mini-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--charcoal-2); border-radius: var(--radius-sm); font-size: 14px; }
+  .mini-row .amt { color: var(--emerald); font-weight: 700; }
+  .sample-label { font-size: 11px; color: var(--muted); text-align: center; margin-top: 12px; }
+
+  @media (max-width: 880px) {
+    .hero-inner { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 38px; }
+    .hero { padding: 50px 0 40px; }
+  }
+
+  /* ---------- Steps / categories ---------- */
+  .step-card { position: relative; }
+  .step-icon { width: 42px; height: 42px; border-radius: 12px; background: var(--emerald-dim); color: var(--emerald); display: grid; place-items: center; margin-bottom: 16px; font-weight: 800; }
+  .cat-icon { width: 44px; height: 44px; border-radius: 12px; background: var(--charcoal-2); display: grid; place-items: center; font-size: 20px; margin-bottom: 14px; }
+
+  /* ---------- FAQ ---------- */
+  details.faq { background: var(--charcoal); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 16px 20px; margin-bottom: 10px; }
+  details.faq summary { cursor: pointer; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  details.faq summary::-webkit-details-marker { display: none; }
+  details.faq summary::after { content: "+"; color: var(--emerald); font-size: 20px; line-height: 1; }
+  details.faq[open] summary::after { content: "–"; }
+  details.faq p { color: var(--muted); margin-top: 10px; font-size: 14px; }
+
+  /* ---------- Footer ---------- */
+  footer.site { border-top: 1px solid var(--line); padding: 40px 0 28px; background: #080B0D; }
+  .foot-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 28px; }
+  .foot-grid h4 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin-bottom: 12px; font-weight: 600; }
+  .foot-grid a { display: block; color: var(--muted); font-size: 14px; padding: 4px 0; }
+  .foot-grid a:hover { color: var(--emerald); }
+  .foot-bottom { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  @media (max-width: 760px) { .foot-grid { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- Dashboard ---------- */
+  .stat { padding: 18px; }
+  .stat .label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .stat .value { font-size: 26px; font-weight: 800; letter-spacing: -.01em; }
+  .stat .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .bar-chart { display: flex; align-items: flex-end; gap: 10px; height: 160px; padding-top: 10px; }
+  .bar { flex: 1; background: linear-gradient(180deg, var(--emerald), rgba(0,214,143,.25)); border-radius: 6px 6px 2px 2px; min-height: 6px; transition: opacity .2s; }
+  .bar:hover { opacity: .75; }
+  .bar-labels { display: flex; gap: 10px; margin-top: 8px; }
+  .bar-labels span { flex: 1; text-align: center; font-size: 11px; color: var(--muted); }
+  .tx-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .tx-table th { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; padding: 10px 6px; border-bottom: 1px solid var(--line); }
+  .tx-table td { padding: 12px 6px; border-bottom: 1px solid var(--line); }
+  .tx-table td.num { text-align: right; font-weight: 600; }
+  .tx-table td.pos { color: var(--emerald); }
+  .tx-table td.neg { color: var(--danger); }
+  .table-wrap { overflow-x: auto; }
+  .progress { height: 8px; border-radius: 999px; background: var(--charcoal-2); overflow: hidden; }
+  .progress > div { height: 100%; background: linear-gradient(90deg, var(--emerald), #7BFFD2); border-radius: 999px; }
+
+  /* ---------- Badges / chips ---------- */
+  .chip { display: inline-block; font-size: 12px; padding: 4px 10px; border-radius: 999px; background: var(--charcoal-2); color: var(--muted); border: 1px solid var(--line); }
+  .status { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+  .s-approved { background: rgba(0,214,143,.12); color: var(--emerald); }
+  .s-pending { background: rgba(245,185,74,.12); color: var(--warn); }
+  .s-processing { background: rgba(120,160,255,.14); color: #9DB8FF; }
+  .s-paid { background: rgba(0,214,143,.18); color: #7BFFD2; }
+  .s-rejected { background: rgba(255,107,107,.12); color: var(--danger); }
+  .s-open { background: var(--emerald-dim); color: var(--emerald); }
+  .s-done { background: rgba(255,255,255,.06); color: var(--muted); }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  .filter-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--charcoal); cursor: pointer; font-size: 13px; color: var(--muted); transition: all .2s; }
+  .filter-btn:hover { color: var(--text); }
+  .filter-btn.active { background: var(--emerald); color: #04110C; border-color: var(--emerald); font-weight: 600; }
+
+  .task-card { display: flex; flex-direction: column; gap: 12px; }
+  .task-meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+  .task-reward { font-size: 20px; font-weight: 800; color: var(--emerald); }
+  .task-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; gap: 10px; flex-wrap: wrap; }
+  .task-cond { font-size: 12px; color: var(--muted); border-left: 2px solid var(--line); padding-left: 10px; }
+
+  .empty { text-align: center; padding: 40px 20px; border: 1px dashed rgba(255,255,255,.12); border-radius: var(--radius); color: var(--muted); }
+  .empty h3 { color: var(--text); margin-bottom: 6px; }
+  .loading { display: flex; gap: 10px; align-items: center; color: var(--muted); padding: 30px; justify-content: center; }
+  .spinner { width: 18px; height: 18px; border: 2px solid var(--line); border-top-color: var(--emerald); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .skeleton { background: linear-gradient(90deg, var(--charcoal), var(--charcoal-2), var(--charcoal)); background-size: 200% 100%; animation: shimmer 1.4s infinite; border-radius: var(--radius); height: 170px; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--charcoal-2); border: 1px solid var(--emerald); color: var(--text); padding: 12px 18px; border-radius: 12px; font-size: 14px; opacity: 0; pointer-events: none; transition: all .3s; z-index: 100; max-width: 92%; text-align: center; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Forms ---------- */
+  .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  .field label { font-size: 13px; color: var(--muted); }
+  .input { background: var(--charcoal-2); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 11px 14px; width: 100%; transition: border-color .2s; }
+  .input:focus { border-color: var(--emerald); outline: none; }
+  .input.error { border-color: var(--danger); }
+  .field-error { font-size: 12px; color: var(--danger); }
+  .auth-wrap { max-width: 440px; margin: 0 auto; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; color: var(--muted); margin: 6px 0 18px; }
+  .check input { margin-top: 3px; accent-color: var(--emerald); }
+  .link-btn { background: none; border: none; color: var(--emerald); cursor: pointer; font-size: 13px; padding: 0; }
+  .link-btn:hover { text-decoration: underline; }
+  .divider-text { text-align: center; font-size: 12px; color: var(--muted); margin: 18px 0; position: relative; }
+  .divider-text::before, .divider-text::after { content: ""; position: absolute; top: 50%; width: 42%; height: 1px; background: var(--line); }
+  .divider-text::before { left: 0; } .divider-text::after { right: 0; }
+
+  /* ---------- Wallet ---------- */
+  .balance-card { background: linear-gradient(135deg, #123B2F 0%, var(--charcoal) 60%); border: 1px solid rgba(0,214,143,.25); }
+  .balance-big { font-size: 40px; font-weight: 800; letter-spacing: -.02em; margin: 6px 0; }
+  .rate-box { font-size: 13px; color: var(--muted); }
+
+  /* ---------- Referral ---------- */
+  .code-box { display: flex; gap: 10px; align-items: center; background: var(--charcoal-2); border: 1px dashed rgba(0,214,143,.4); border-radius: var(--radius-sm); padding: 12px 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 15px; letter-spacing: .05em; flex-wrap: wrap; }
+  .code-box span { flex: 1; min-width: 160px; word-break: break-all; }
+
+  /* ---------- Spin ---------- */
+  .spin-wheel { width: 220px; height: 220px; border-radius: 50%; margin: 10px auto 20px; background: conic-gradient(#00D68F 0 45deg, #151C21 45deg 90deg, #1B2A33 90deg 135deg, #00B87C 135deg 180deg, #151C21 180deg 225deg, #1B2A33 225deg 270deg, #00D68F 270deg 315deg, #151C21 315deg 360deg); position: relative; border: 6px solid var(--charcoal-2); transition: transform 2.4s cubic-bezier(.17,.67,.2,1); }
+  .spin-pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 16px solid var(--emerald); }
+  .cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .cal-day { aspect-ratio: 1 / 1; border-radius: 10px; background: var(--charcoal-2); display: grid; place-items: center; font-size: 13px; color: var(--muted); border: 1px solid var(--line); }
+  .cal-day.claimed { background: var(--emerald-dim); color: var(--emerald); border-color: rgba(0,214,143,.3); }
+  .cal-day.today { border: 1px solid var(--emerald); color: var(--text); }
+  .cal-day.future { opacity: .55; }
+
+  /* ---------- Admin ---------- */
+  .admin-shell { display: grid; grid-template-columns: 220px 1fr; gap: 20px; }
+  .admin-side { background: var(--charcoal); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; height: fit-content; }
+  .admin-side a { display: block; padding: 9px 12px; border-radius: 8px; color: var(--muted); font-size: 14px; }
+  .admin-side a:hover, .admin-side a.active { background: var(--emerald-dim); color: var(--emerald); }
+  @media (max-width: 880px) { .admin-shell { grid-template-columns: 1fr; } }
+
+  .fade-in { animation: fadeIn .35s ease both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="container nav-wrap">
+    <a href="#/" class="logo" aria-label="EARNVERSE home">
+      <div class="logo-mark"><span>E</span></div>
+      <div>EARN<span class="accent">VERSE</span></div>
+    </a>
+    <nav class="main" aria-label="Main">
+      <a href="#/" data-route="/">Home</a>
+      <a href="#/earn" data-route="/earn">Earn</a>
+      <a href="#/surveys" data-route="/surveys">Surveys</a>
+      <a href="#/offers" data-route="/offers">Offers</a>
+      <a href="#/spin" data-route="/spin">Spin &amp; Rewards</a>
+      <a href="#/referrals" data-route="/referrals">Referrals</a>
+      <a href="#/wallet" data-route="/wallet">Wallet</a>
+      <a href="#/help" data-route="/help">Help</a>
+      <a href="#/dashboard" data-route="/dashboard" id="navDash" class="hidden-auth" style="display:none">Dashboard</a>
+      <a href="#/login" data-route="/login" id="navAuth" class="nav-cta btn btn-primary btn-sm" style="color:#04110C">Login / Sign Up</a>
+    </nav>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false">☰</button>
+  </div>
+  <div class="container mobile-menu" id="mobileMenu">
+    <a href="#/" data-route="/">Home</a>
+    <a href="#/earn" data-route="/earn">Earn</a>
+    <a href="#/surveys" data-route="/surveys">Surveys</a>
+    <a href="#/offers" data-route="/offers">Offers</a>
+    <a href="#/spin" data-route="/spin">Spin &amp; Rewards</a>
+    <a href="#/referrals" data-route="/referrals">Referrals</a>
+    <a href="#/wallet" data-route="/wallet">Wallet</a>
+    <a href="#/help" data-route="/help">Help</a>
+    <a href="#/dashboard" data-route="/dashboard" id="mNavDash" style="display:none">Dashboard</a>
+    <a href="#/login" data-route="/login" id="mNavAuth">Login / Sign Up</a>
+  </div>
+</header>
+
+<main id="app" class="container" aria-live="polite"></main>
+
+<footer class="site">
+  <div class="container">
+    <div class="foot-grid">
+      <div>
+        <div class="logo" style="margin-bottom:10px"><div class="logo-mark"><span>E</span></div><div>EARN<span class="accent">VERSE</span></div></div>
+        <p class="muted" style="font-size:14px;max-width:300px">Complete Tasks. Earn Rewards. A Phase 1 frontend demonstration — no real earnings or payments.</p>
+      </div>
+      <div><h4>Platform</h4><a href="#/earn">Earn</a><a href="#/surveys">Surveys</a><a href="#/offers">Offers</a><a href="#/spin">Spin &amp; Rewards</a></div>
+      <div><h4>Company</h4><a href="#/about">About</a><a href="#/contact">Contact</a><a href="#/help">Help</a></div>
+      <div><h4>Legal</h4><a href="#/privacy">Privacy Policy</a><a href="#/terms">Terms and Conditions</a></div>
+    </div>
+    <div class="foot-bottom">
+      <span>© 2026 EARNVERSE. All rights reserved.</span>
+      <span>Demo build — Phase 1</span>
+    </div>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* =========================================================
+   EARNVERSE — Phase 1 frontend demonstration
+   All data below is DEMO / illustrative. No real accounts,
+   payments, tasks or provider integrations exist.
+   ========================================================= */
+
+const DEMO = {
+  rate: { coinsPerRupee: 100, minCoins: 10000 },
+  user: { firstName: "Guest" },
+  wallet: { available: 4250, pending: 1200, totalEarned: 9840 },
+  dashboard: {
+    completedTasks: 14, approvedRewards: 9840, pendingCoins: 1200,
+    referrals: { invited: 6, joined: 2, pendingVerify: 1 }
+  },
+  transactions: [
+    { date: "12 Dec", desc: "Survey completed (DEMO)", coins: 350, type: "pos" },
+    { date: "11 Dec", desc: "App install offer (DEMO)", coins: 500, type: "pos" },
+    { date: "10 Dec", desc: "Daily check-in bonus (DEMO)", coins: 50, type: "pos" },
+    { date: "09 Dec", desc: "Redemption request (DEMO)", coins: -10000, type: "neg" },
+    { date: "08 Dec", desc: "Referral bonus (DEMO)", coins: 200, type: "pos" }
+  ],
+  dailyActivity: [
+    { d: "Mon", v: 120 }, { d: "Tue", v: 340 }, { d: "Wed", v: 80 },
+    { d: "Thu", v: 260 }, { d: "Fri", v: 410 }, { d: "Sat", v: 190 }, { d: "Sun", v: 300 }
+  ],
+  categories: [
+    { key: "surveys", name: "Surveys", icon: "📝", desc: "Short opinion surveys from partner panels." },
+    { key: "app", name: "App offers", icon: "📱", desc: "Try new apps and complete the in-app goal." },
+    { key: "game", name: "Game offers", icon: "🎮", desc: "Reach game milestones set by advertisers." },
+    { key: "web", name: "Website offers", icon: "🌐", desc: "Explore a website and complete a short action." },
+    { key: "reg", name: "Registration offers", icon: "✅", desc: "Sign up for a service with a verified account." },
+    { key: "spon", name: "Sponsored campaigns", icon: "⭐", desc: "Brand campaigns with clear, published terms." }
+  ],
+  tasks: [
+    { id: 1, cat: "surveys", title: "Shopping habits survey", provider: "Sample Panel (DEMO)", time: "6 min", coins: 350, desc: "Answer questions about your everyday shopping choices.", cond: "India, age 18+", status: "open" },
+    { id: 2, cat: "surveys", title: "Streaming preferences", provider: "Sample Panel (DEMO)", time: "10 min", coins: 600, desc: "Share which platforms you use and how often.", cond: "India, age 18+", status: "open" },
+    { id: 3, cat: "app", title: "Try a budgeting app", provider: "Sample Advertiser (DEMO)", time: "5 min install + use", coins: 500, desc: "Install the app and complete the onboarding screen.", cond: "Android 8+, new install only", status: "pending" },
+    { id: 4, cat: "game", title: "Reach level 5 in puzzle game", provider: "Sample Studio (DEMO)", time: "Varies", coins: 900, desc: "Install and reach the milestone shown by the advertiser.", cond: "New players only", status: "open" },
+    { id: 5, cat: "web", title: "Explore a travel site", provider: "Sample Travel (DEMO)", time: "3 min", coins: 150, desc: "Visit the site and view three destination pages.", cond: "Desktop or mobile browser", status: "open" },
+    { id: 6, cat: "reg", title: "Create a learning account", provider: "Sample Edu (DEMO)", time: "4 min", coins: 800, desc: "Register with a verified email and complete profile.", cond: "One per person", status: "done" },
+    { id: 7, cat: "spon", title: "Sustainable brand awareness", provider: "Sample Brand (DEMO)", time: "7 min", coins: 420, desc: "Watch a short brand video and answer one question.", cond: "India, 18+", status: "pending" },
+    { id: 8, cat: "surveys", title: "Fitness & wellness survey", provider: "Sample Panel (DEMO)", time: "12 min", coins: 700, desc: "Questions about your exercise routine and sleep.", cond: "India, 18+", status: "open" }
+  ],
+  surveys: [
+    { id: "s1", title: "Smartphone usage", time: "8 min", reward: 400, country: "India", status: "open" },
+    { id: "s2", title: "Food delivery preferences", time: "11 min", reward: 650, country: "India", status: "open" },
+    { id: "s3", title: "Public transport habits", time: "5 min", reward: 250, country: "India, UAE", status: "closed" },
+    { id: "s4", title: "Online learning survey", time: "14 min", reward: 900, country: "India", status: "open" }
+  ],
+  surveyHistory: [
+    { date: "12 Dec", title: "Shopping habits (DEMO)", reward: 350, status: "approved" },
+    { date: "08 Dec", title: "Travel planning (DEMO)", reward: 500, status: "pending" },
+    { date: "02 Dec", title: "Banking app (DEMO)", reward: 300, status: "rejected" }
+  ],
+  offers: [
+    { id: "o1", cat: "App install", title: "Budgeting app install", reward: 500, time: "5 min", desc: "Install and open the app once (sample offer).", status: "pending" },
+    { id: "o2", cat: "Game milestone", title: "Puzzle game level 5", reward: 900, time: "Varies", desc: "Reach the milestone set by the advertiser (sample).", status: "open" },
+    { id: "o3", cat: "Campaign", title: "Brand awareness video", reward: 420, time: "7 min", desc: "Watch and answer one question (sample).", status: "open" },
+    { id: "o4", cat: "Registration", title: "Learning platform sign-up", reward: 800, time: "4 min", desc: "Create a verified account (sample).", status: "open" }
+  ],
+  providers: [
+    { name: "CPX Research", status: "Planned — not connected" },
+    { name: "BitLabs", status: "Planned — not connected" },
+    { name: "TimeWall", status: "Planned — not connected" }
+  ],
+  calendar: [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0], // 14-day demo streak
+  loyaltyPoints: 320,
+  referral: { code: "EARN-DEMO-7K2X", link: "https://earnverse.example/r/EARN-DEMO-7K2X" },
+  withdrawals: [
+    { date: "09 Dec", method: "UPI", amount: 100, status: "processing" },
+    { date: "21 Nov", method: "Bank transfer", amount: 250, status: "paid" },
+    { date: "03 Nov", method: "UPI", amount: 100, status: "rejected" }
+  ],
+  admin: {
+    totalUsers: 12840, activeUsers: 3120, completedTasks: 58410,
+    advertiserRevenue: 2450000, rewardLiability: 1960000, grossMargin: 0.06,
+    pendingWithdrawals: 37,
+    users: [
+      { id: "U-1001", name: "Demo User A", flag: "None" },
+      { id: "U-1002", name: "Demo User B", flag: "Review" },
+      { id: "U-1003", name: "Demo User C", flag: "Blocked" }
+    ],
+    providers: [
+      { name: "Sample Panel (DEMO)", status: "Sandbox" },
+      { name: "Sample Advertiser (DEMO)", status: "Sandbox" }
+    ],
+    fraud: [
+      { id: "F-01", signal: "Multiple accounts from one device (DEMO)", severity: "High" },
+      { id: "F-02", signal: "Unusually fast survey completion (DEMO)", severity: "Medium" }
+    ]
+  }
+};
+
+const inr = n => "₹" + Number(n).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+const coins = n => Number(n).toLocaleString("en-IN") + " coins";
+const rupeesFromCoins = c => c / DEMO.rate.coinsPerRupee;
+
+/* ---------- Toast ---------- */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+/* ---------- Shared pieces ---------- */
+const demoBanner = (text = "DEMO — All figures and tasks are sample data. No real earnings, payments or provider approvals.") =>
+  `<div class="demo-banner">${text}</div>`;
+
+const pageHead = (title, desc, extra = "") =>
+  `<div class="page-head fade-in"><div class="row"><div><h1>${title}</h1>${desc ? `<p>${desc}</p>` : ""}</div>${extra}</div></div>`;
+
+const emptyState = (title, desc) =>
+  `<div class="empty fade-in"><h3>${title}</h3><p>${desc}</p></div>`;
+
+const loadingState = () =>
+  `<div class="loading"><div class="spinner"></div><span>Loading demo data…</span></div>`;
+
+/* ---------- Pages ---------- */
+const pages = {};
+
+pages["/"] = () => `
+  <section class="hero">
+    <div class="hero-inner fade-in">
+      <div>
+        <div class="eyebrow-pill">● Phase 1 demo · India-first</div>
+        <h1>Turn Your Free Time Into <em>Rewards.</em></h1>
+        <p class="lead">Earn coins by completing legitimate surveys, sample tasks and advertiser-approved offers. Track your progress and, once live, redeem eligible coins.</p>
+        <div class="hero-ctas">
+          <a href="#/login" class="btn btn-primary">Start Earning</a>
+          <a href="#/earn" class="btn btn-ghost">Explore Tasks</a>
+        </div>
+        <p class="hero-note">Demo preview only. Real tasks and payouts are not yet live.</p>
+      </div>
+      <div class="hero-visual">
+        <div class="phone">
+          <div class="coin-stack"><div class="big-coin"><span>E</span></div></div>
+          <div class="mini-rows">
+            <div class="mini-row"><span>Shopping survey</span><span class="amt">+350</span></div>
+            <div class="mini-row"><span>App install offer</span><span class="amt">+500</span></div>
+            <div class="mini-row"><span>Daily check-in</span><span class="amt">+50</span></div>
+          </div>
+          <div class="sample-label">Illustrative sample data (DEMO)</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>How it works</h2><p>Three simple steps from sign-up to coins, using only legitimate tasks.</p></div>
+    <div class="grid-3">
+      <div class="card step-card"><div class="step-icon">1</div><h3>Pick a task</h3><p>Browse surveys and sponsored offers that match your profile and location.</p></div>
+      <div class="card step-card"><div class="step-icon">2</div><h3>Complete it honestly</h3><p>Finish the task as described. Each reward is checked against the provider's rules.</p></div>
+      <div class="card step-card"><div class="step-icon">3</div><h3>Collect coins</h3><p>Approved coins appear in your wallet. Redemption rules are shown clearly before you withdraw.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Earning categories</h2><p>Sample categories. Availability depends on future provider integrations.</p></div>
+    <div class="grid-3">
+      ${DEMO.categories.map(c => `
+        <a href="#/earn" class="card"><div class="cat-icon">${c.icon}</div><h3>${c.name}</h3><p>${c.desc}</p></a>`).join("")}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Why EARNVERSE</h2><p>Built around transparency and clear rules.</p></div>
+    <div class="grid-4">
+      <div class="card static"><h3>Transparent coins</h3><p>Conversion is shown before you withdraw. No hidden deductions.</p></div>
+      <div class="card static"><h3>Clear eligibility</h3><p>Every task lists its conditions up front.</p></div>
+      <div class="card static"><h3>Privacy first</h3><p>Consent and data controls are part of the design.</p></div>
+      <div class="card static"><h3>Fair review</h3><p>Pending and rejected statuses are always visible.</p></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Frequently asked questions</h2></div>
+    <div style="max-width:760px;margin:0 auto">
+      <details class="faq"><summary>Is EARNVERSE live for real payouts?</summary><p>No. This is a Phase 1 frontend demonstration. No real tasks, earnings or withdrawals are operational yet.</p></details>
+      <details class="faq"><summary>How many coins equal one rupee?</summary><p>The proposed rate is 100 coins = ₹1, with a minimum redemption of 10,000 coins (₹100). Administrators can configure these rules later.</p></details>
+      <details class="faq"><summary>Are the tasks real?</summary><p>The tasks shown are DEMO samples. Real provider tasks will be connected through secure server-side integrations.</p></details>
+      <details class="faq"><summary>Is my data collected?</summary><p>This demo does not create accounts or store personal information. Future versions will include consent controls.</p></details>
+    </div>
+  </section>
+`;
+
+pages["/about"] = () => staticPage("About EARNVERSE", "EARNVERSE is a rewards platform for legitimate online tasks, surveys and sponsored offers. This build is a Phase 1 demonstration.");
+pages["/contact"] = () => `
+  ${pageHead("Contact", "Questions about the demo? Send a message. (Demo: messages are not sent.)")}
+  <div class="auth-wrap card static">
+    <form id="contactForm" novalidate>
+      <div class="field"><label for="cn">Name</label><input class="input" id="cn" required /></div>
+      <div class="field"><label for="ce">Email</label><input class="input" id="ce" type="email" required /></div>
+      <div class="field"><label for="cm">Message</label><textarea class="input" id="cm" rows="4" required></textarea></div>
+      <button class="btn btn-primary btn-block" type="submit">Send message</button>
+    </form>
+  </div>`;
+pages["/privacy"] = () => staticPage("Privacy Policy", "Placeholder policy for the Phase 1 demo. No personal data is collected by this preview. A full privacy policy, consent management and data-deletion process will be published before any real launch.");
+pages["/terms"] = () => staticPage("Terms and Conditions", "Placeholder terms for the Phase 1 demo. This preview does not offer real rewards, payments or tasks. Final terms will be reviewed by counsel before launch.");
+pages["/help"] = () => `
+  ${pageHead("Help centre", "Answers about using the demo.")}
+  <div class="stack">
+    <details class="faq"><summary>What does DEMO mean?</summary><p>Anything marked DEMO is sample data for illustration only.</p></details>
+    <details class="faq"><summary>How do I earn coins?</summary><p>In the full product, complete tasks that meet their listed conditions. In this demo, nothing is credited to a real account.</p></details>
+    <details class="faq"><summary>Why was my task rejected?</summary><p>Tasks may be rejected if conditions are not met. Rejections will show a reason in the real product.</p></details>
+    <details class="faq"><summary>How do I withdraw?</summary><p>See the Wallet page. Withdrawal is UI only in Phase 1.</p></details>
+  </div>`;
+
+pages["/earn"] = () => {
+  const cats = [{ key: "all", name: "All" }, ...DEMO.categories];
+  return `
+  ${pageHead("Earn", "Browse sample tasks from advertisers and panels. Each card shows what is required and how it is approved.")}
+  ${demoBanner()}
+  <div class="filters" id="taskFilters" role="tablist">
+    ${cats.map((c, i) => `<button class="filter-btn ${i === 0 ? "active" : ""}" data-cat="${c.key}">${c.name}</button>`).join("")}
+  </div>
+  <div id="taskGrid" class="grid-3"></div>`;
+};
+
+function renderTasks(filter = "all") {
+  const grid = document.getElementById("taskGrid");
+  if (!grid) return;
+  grid.innerHTML = `<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>`;
+  setTimeout(() => {
+    const list = DEMO.tasks.filter(t => filter === "all" || t.cat === filter);
+    if (!list.length) {
+      grid.innerHTML = `<div style="grid-column:1/-1">${emptyState("No tasks in this category", "Try another filter. More providers will appear once integrated.")}</div>`;
+      return;
+    }
+    grid.innerHTML = list.map(t => {
+      const cat = DEMO.categories.find(c => c.key === t.cat);
+      const statusMap = { open: ["s-open", "Available"], pending: ["s-pending", "Pending approval"], done: ["s-done", "Completed"] };
+      const [cls, label] = statusMap[t.status];
+      return `
+      <article class="card task-card fade-in">
+        <div class="row"><span class="chip">${cat.name}</span><span class="status ${cls}">${label}</span></div>
+        <h3>${t.title}</h3>
+        <div class="task-meta"><span>${t.provider}</span><span>· ${t.time}</span></div>
+        <p>${t.desc}</p>
+        <div class="task-cond">Eligibility: ${t.cond}</div>
+        <div class="task-foot">
+          <div class="task-reward">+${coins(t.coins)}</div>
+          <button class="btn btn-primary btn-sm" data-start="${t.id}" ${t.status !== "open" ? "disabled style='opacity:.5;cursor:not-allowed'" : ""}>${t.status === "open" ? "Start Task" : t.status === "pending" ? "Awaiting review" : "Done"}</button>
+        </div>
+      </article>`;
+    }).join("");
+  }, 350);
+}
+
+pages["/surveys"] = () => `
+  ${pageHead("Surveys", "A dedicated marketplace for survey tasks. Data below is demo only until a real provider is connected.")}
+  ${demoBanner()}
+  <div class="grid-2" style="margin-bottom:28px">
+    ${DEMO.surveys.map(s => `
+      <div class="card task-card fade-in">
+        <div class="row"><h3 style="margin:0">${s.title}</h3><span class="status ${s.status === "open" ? "s-open" : "s-done"}">${s.status === "open" ? "Open" : "Closed"}</span></div>
+        <div class="task-meta"><span>⏱ ${s.time}</span><span>· Country: ${s.country}</span></div>
+        <div class="task-foot">
+          <div class="task-reward">+${coins(s.reward)}</div>
+          <button class="btn btn-primary btn-sm" data-survey="${s.id}" ${s.status !== "open" ? "disabled style='opacity:.5'" : ""}>Start survey</button>
+        </div>
+      </div>`).join("")}
+  </div>
+  <h2 style="font-size:20px;margin-bottom:12px">Survey history</h2>
+  <div class="card static table-wrap">
+    <table class="tx-table">
+      <thead><tr><th>Date</th><th>Survey</th><th>Status</th><th style="text-align:right">Reward</th></tr></thead>
+      <tbody>
+        ${DEMO.surveyHistory.map(h => `<tr><td>${h.date}</td><td>${h.title}</td><td><span class="status s-${h.status === "approved" ? "approved" : h.status === "pending" ? "pending" : "rejected"}">${h.status[0].toUpperCase() + h.status.slice(1)}</span></td><td class="num ${h.status === "rejected" ? "neg" : "pos"}">${h.status === "rejected" ? "0" : "+" + h.reward}</td></tr>`).join("")}
+      </tbody>
+    </table>
+  </div>`;
+
+pages["/offers"] = () => `
+  ${pageHead("Offers", "Sample offerwall. Future providers such as CPX Research, BitLabs and TimeWall will connect through secure server-side callbacks.")}
+  ${demoBanner("DEMO — Sample offers only. Completion and approval are never simulated as real.")}
+  <div class="grid-2" style="margin-bottom:28px">
+    ${DEMO.offers.map(o => `
+      <div class="card task-card fade-in">
+        <div class="row"><span class="chip">${o.cat}</span><span class="status ${o.status === "open" ? "s-open" : "s-pending"}">${o.status === "open" ? "Available" : "Pending approval"}</span></div>
+        <h3>${o.title}</h3>
+        <p>${o.desc}</p>
+        <div class="task-foot"><div class="task-reward">+${coins(o.reward)} <span class="muted" style="font-size:12px;font-weight:400">· ${o.time}</span></div>
+        <button class="btn btn-primary btn-sm" data-offer="${o.id}">Start Task</button></div>
+      </div>`).join("")}
+  </div>
+  <h2 style="font-size:20px;margin-bottom:12px">Provider connections</h2>
+  <div class="grid-3">
+    ${DEMO.providers.map(p => `<div class="card static"><h3>${p.name}</h3><p>${p.status}</p></div>`).join("")}
+  </div>`;
+
+pages["/spin"] = () => `
+  ${pageHead("Spin & Rewards", "Daily check-in and promotional points. Demo only — non-cash sample points, no purchases or chance-based cash rewards.")}
+  ${demoBanner("DEMO — Loyalty points have no cash value in this preview.")}
+  <div class="grid-2">
+    <div class="card static">
+      <h3>Free promotional spin</h3>
+      <p style="margin-bottom:14px">One free spin per day (demo). Prizes are sample loyalty points.</p>
+      <div style="position:relative"><div class="spin-pointer"></div><div class="spin-wheel" id="wheel"></div></div>
+      <div style="text-align:center"><button class="btn btn-primary" id="spinBtn">Spin (DEMO)</button>
+      <div class="muted" id="spinResult" style="margin-top:12px;font-size:14px"></div></div>
+    </div>
+    <div class="stack">
+      <div class="card static">
+        <div class="row"><h3>Daily check-in</h3><span class="chip">Loyalty points: <strong id="pts">${DEMO.loyaltyPoints}</strong></span></div>
+        <p style="margin:6px 0 14px">Check in daily to fill your calendar (demo).</p>
+        <div class="cal" id="cal"></div>
+        <div style="margin-top:14px"><button class="btn btn-ghost btn-sm" id="checkinBtn">Check in today</button></div>
+      </div>
+      <div class="card static">
+        <h3>Reward history</h3>
+        <table class="tx-table" style="margin-top:8px"><tbody>
+          <tr><td>10 Dec</td><td>Daily check-in</td><td class="num pos">+10 pts</td></tr>
+          <tr><td>09 Dec</td><td>Free spin</td><td class="num pos">+25 pts</td></tr>
+          <tr><td>08 Dec</td><td>Daily check-in</td><td class="num pos">+10 pts</td></tr>
+        </tbody></table>
+      </div>
+    </div>
+  </div>`;
+
+pages["/referrals"] = () => `
+  ${pageHead("Referrals", "Share your code. Referral rewards remain demo until authentication and verification are connected.")}
+  ${demoBanner()}
+  <div class="grid-2">
+    <div class="card static">
+      <h3>Your referral code (DEMO)</h3>
+      <div class="code-box" style="margin:12px 0"><span id="refCode">${DEMO.referral.code}</span><button class="btn btn-ghost btn-sm" id="copyBtn">Copy link</button></div>
+      <p class="muted" style="font-size:13px">Link preview: ${DEMO.referral.link}</p>
+    </div>
+    <div class="card static">
+      <h3>Referral statistics (DEMO)</h3>
+      <div class="grid-3" style="margin-top:12px;gap:10px">
+        <div><div class="muted" style="font-size:12px">Invited</div><div style="font-size:22px;font-weight:800">${DEMO.dashboard.referrals.invited}</div></div>
+        <div><div class="muted" style="font-size:12px">Joined</div><div style="font-size:22px;font-weight:800">${DEMO.dashboard.referrals.joined}</div></div>
+        <div><div class="muted" style="font-size:12px">Verifying</div><div style="font-size:22px;font-weight:800">${DEMO.dashboard.referrals.pendingVerify}</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="card static" style="margin-top:18px">
+    <h3>Referral activity (DEMO)</h3>
+    <table class="tx-table" style="margin-top:8px"><tbody>
+      <tr><td>11 Dec</td><td>Friend joined (sample)</td><td><span class="status s-pending">Verifying</span></td></tr>
+      <tr><td>05 Dec</td><td>Friend completed first task (sample)</td><td><span class="status s-approved">Approved</span></td></tr>
+    </tbody></table>
+    <p class="muted" style="font-size:12px;margin-top:14px">Eligibility: a referral reward is granted only after the referred account is verified and completes a qualifying task. Rules are illustrative in this demo.</p>
+  </div>`;
+
+pages["/wallet"] = () => `
+  ${pageHead("Wallet", "Your coins and transaction history.")}
+  <div id="walletRoot"></div>`;
+
+pages["/withdraw"] = () => `
+  ${pageHead("Withdraw", "Withdrawal requests are not connected yet. This page shows the planned layout only.")}
+  ${demoBanner("UI ONLY — No payout can be requested or made in this build.")}
+  <div class="grid-2">
+    <div class="card static">
+      <h3>Request withdrawal</h3>
+      <div class="field" style="margin-top:14px"><label>Method</label>
+        <div class="filters" id="methodPick" style="margin:0">
+          <button class="filter-btn active" data-m="UPI" type="button">UPI</button>
+          <button class="filter-btn" data-m="Bank transfer" type="button">Bank transfer</button>
+        </div>
+      </div>
+      <div class="field"><label for="amt">Amount (₹, minimum ₹100)</label><input class="input" id="amt" type="number" min="100" step="1" placeholder="100" disabled /></div>
+      <p class="muted" style="font-size:13px;margin-bottom:14px">Minimum redemption: ₹100 (10,000 coins). Requests stay disabled until a payment integration is approved and connected.</p>
+      <button class="btn btn-ghost btn-block" type="button" disabled>Withdrawals not connected</button>
+    </div>
+    <div class="card static">
+      <h3>Withdrawal history</h3>
+      <div class="empty" style="margin-top:12px"><p>No withdrawal requests yet.</p></div>
+      <p class="muted" style="font-size:12px;margin-top:14px">Statuses: pending, processing, paid, rejected. These appear here once withdrawals are connected.</p>
+    </div>
+  </div>`;
+
+pages["/login"] = () => `
+  <div class="auth-wrap fade-in" style="padding-top:20px">
+    <div class="card static">
+      <h2 style="font-size:22px;margin-bottom:4px">Log in</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:18px">Log in to your EARNVERSE account.</p>
+      <form id="loginForm" novalidate>
+        <div class="field"><label for="le">Email</label><input class="input" id="le" type="email" autocomplete="email" /><div class="field-error" id="leErr"></div></div>
+        <div class="field"><label for="lp">Password</label><input class="input" id="lp" type="password" autocomplete="current-password" /><div class="field-error" id="lpErr"></div></div>
+        <div class="field-error" id="loginFormErr" style="margin-bottom:10px"></div>
+        <div class="row" style="margin-bottom:16px"><span></span><button type="button" class="link-btn" id="forgotBtn">Forgot password?</button></div>
+        <button class="btn btn-primary btn-block" type="submit" id="loginSubmit">Log in</button>
+      </form>
+      <div class="divider-text">or</div>
+      <p class="muted" style="text-align:center;font-size:14px">New here? <a href="#/signup" class="emerald">Create an account</a></p>
+    </div>
+  </div>`;
+
+pages["/signup"] = () => `
+  <div class="auth-wrap fade-in" style="padding-top:20px">
+    <div class="card static">
+      <h2 style="font-size:22px;margin-bottom:4px">Create account</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:18px">We'll send a confirmation link to your email before your account is active.</p>
+      <form id="signupForm" novalidate>
+        <div class="field"><label for="sn">Full name</label><input class="input" id="sn" autocomplete="name" /><div class="field-error" id="snErr"></div></div>
+        <div class="field"><label for="se">Email</label><input class="input" id="se" type="email" autocomplete="email" /><div class="field-error" id="seErr"></div></div>
+        <div class="field"><label for="sp">Password</label><input class="input" id="sp" type="password" autocomplete="new-password" /><div class="field-error" id="spErr"></div></div>
+        <div class="field"><label for="sc">Confirm password</label><input class="input" id="sc" type="password" autocomplete="new-password" /><div class="field-error" id="scErr"></div></div>
+        <label class="check"><input type="checkbox" id="terms" /><span>I accept the <a href="#/terms" class="emerald">Terms and Conditions</a> and <a href="#/privacy" class="emerald">Privacy Policy</a>.</span></label>
+        <div class="field-error" id="termsErr" style="margin:-10px 0 12px"></div>
+        <div class="field-error" id="signupFormErr" style="margin-bottom:10px"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="signupSubmit">Create account</button>
+      </form>
+      <p class="muted" style="text-align:center;font-size:14px;margin-top:18px">Already have an account? <a href="#/login" class="emerald">Log in</a></p>
+    </div>
+  </div>`;
+
+pages["/verify"] = () => `
+  <div class="auth-wrap fade-in" style="padding-top:20px">
+    <div class="card static" style="text-align:center">
+      <h2 style="font-size:22px;margin-bottom:8px">Check your email</h2>
+      <p class="muted" id="verifyText" style="font-size:14px;margin-bottom:18px">We've sent a confirmation link. Open it to activate your account, then log in.</p>
+      <a href="#/login" class="btn btn-primary">Go to log in</a>
+    </div>
+  </div>`;
+
+pages["/forgot"] = () => `
+  <div class="auth-wrap fade-in" style="padding-top:20px">
+    <div class="card static">
+      <h2 style="font-size:22px;margin-bottom:6px">Reset password</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:18px">Enter your email and we'll send a reset link.</p>
+      <form id="forgotForm" novalidate>
+        <div class="field"><label for="fe">Email</label><input class="input" id="fe" type="email" autocomplete="email" /><div class="field-error" id="feErr"></div></div>
+        <div class="field-error" id="forgotFormErr" style="margin-bottom:10px"></div>
+        <div class="field-error" id="forgotOk" style="color:var(--emerald);margin-bottom:10px"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="resetBtn">Send reset link</button>
+      </form>
+      <p class="muted" style="text-align:center;font-size:14px;margin-top:18px"><a href="#/login" class="emerald">Back to log in</a></p>
+    </div>
+  </div>`;
+
+pages["/dashboard"] = () => `
+  <div id="dashRoot"></div>`;
+
+pages["/reset"] = () => `
+  <div class="auth-wrap fade-in" style="padding-top:20px">
+    <div class="card static">
+      <h2 style="font-size:22px;margin-bottom:6px">Set a new password</h2>
+      <p class="muted" style="font-size:14px;margin-bottom:18px">Enter a new password for your account.</p>
+      <form id="resetForm" novalidate>
+        <div class="field"><label for="rp">New password</label><input class="input" id="rp" type="password" autocomplete="new-password" /><div class="field-error" id="rpErr"></div></div>
+        <div class="field"><label for="rpc">Confirm new password</label><input class="input" id="rpc" type="password" autocomplete="new-password" /><div class="field-error" id="rpcErr"></div></div>
+        <div class="field-error" id="resetFormErr" style="margin-bottom:10px"></div>
+        <button class="btn btn-primary btn-block" type="submit" id="resetSubmit">Update password</button>
+      </form>
+    </div>
+  </div>`;
+
+pages["/admin"] = () => `
+  ${pageHead("Admin", "Admin access is restricted.")}
+  <div class="empty fade-in"><h3>Admin area not available</h3><p>Admin tools need server-side role verification (Supabase Row Level Security plus a protected role check). That is not built in this version, so no admin data is shown.</p></div>`;
+
+function staticPage(title, body) {
+  return `${pageHead(title)}<div class="card static" style="max-width:760px"><p class="muted">${body}</p></div>`;
+}
+
+/* ---------- Supabase configuration (publishable key only; never a service-role key) ---------- */
+const SUPABASE_URL = "https://jbltfetsdefcwxjkticu.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_euwSaToRkaFdE26VTnqbtw_4f87XW04";
+const EMAIL_REDIRECT_URL = location.origin + location.pathname + "#/login";
+const PASSWORD_RESET_REDIRECT_URL = location.origin + location.pathname + "#/login";
+
+const sb = (window.supabase && typeof window.supabase.createClient === "function")
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    })
+  : null;
+
+let currentSession = null;
+let currentUser = null;
+
+/* ---------- Auth-aware navigation ---------- */
+function updateNav() {
+  const loggedIn = !!currentUser;
+  const dash = document.getElementById("navDash");
+  const mDash = document.getElementById("mNavDash");
+  const auth = document.getElementById("navAuth");
+  const mAuth = document.getElementById("mNavAuth");
+  if (dash) dash.style.display = loggedIn ? "" : "none";
+  if (mDash) mDash.style.display = loggedIn ? "" : "none";
+  const label = loggedIn ? "Log out" : "Login / Sign Up";
+  const href = loggedIn ? "#/logout" : "#/login";
+  [auth, mAuth].forEach(el => {
+    if (!el) return;
+    el.textContent = label;
+    el.setAttribute("href", href);
+    el.dataset.route = loggedIn ? "" : "/login";
+  });
+}
+
+/* ---------- Router ---------- */
+const routes = ["/", "/about", "/contact", "/privacy", "/terms", "/help", "/earn", "/surveys", "/offers", "/spin", "/referrals", "/wallet", "/withdraw", "/dashboard", "/login", "/signup", "/verify", "/reset", "/forgot", "/admin", "/logout"];
+
+const protectedRoutes = ["/dashboard", "/withdraw"];
+const authOnlyRedirects = ["/login", "/signup", "/forgot"];
+
+function currentPath() {
+  const h = location.hash.replace(/^#/, "") || "/";
+  return h.startsWith("/") ? h.split("?")[0] : "/" + h.split("?")[0];
+}
+
+let renderToken = 0;
+
+async function render() {
+  await authInitPromise;
+  const path = currentPath();
+
+  if (path === "/logout") {
+    await doLogout();
+    location.hash = "#/";
+    return;
+  }
+
+  if (protectedRoutes.includes(path) && !currentUser) {
+    location.hash = "#/login";
+    return;
+  }
+  if (authOnlyRedirects.includes(path) && currentUser && path !== "/forgot") {
+    location.hash = "#/dashboard";
+    return;
+  }
+
+  const key = routes.includes(path) ? path : "/";
+  const token = ++renderToken;
+  const app = document.getElementById("app");
+  app.innerHTML = `<div class="fade-in">${pages[key]()}</div>`;
+
+  document.querySelectorAll("[data-route]").forEach(a => {
+    a.classList.toggle("active", a.dataset.route === key);
+  });
+  document.getElementById("mobileMenu").classList.remove("open");
+  document.getElementById("menuBtn").setAttribute("aria-expanded", "false");
+  window.scrollTo({ top: 0, behavior: "auto" });
+
+  bindPage(key);
+  if (key === "/earn") renderTasks("all");
+  if (key === "/spin") renderCalendar();
+  if (key === "/dashboard") await loadDashboard(token);
+  if (key === "/wallet") await loadWallet(token);
+}
+
+/* ---------- Event handling: bound once, delegated ---------- */
+let delegatedBound = false;
+function bindGlobalOnce() {
+  if (delegatedBound) return;
+  delegatedBound = true;
+  document.addEventListener("click", delegatedClicks);
+  document.addEventListener("click", globalClicks);
+  document.addEventListener("submit", globalSubmits);
+}
+
+function globalClicks(e) {
+  const t = e.target.closest("button, a");
+  if (!t) return;
+  if (t.id === "forgotBtn") { location.hash = "#/forgot"; }
+  if (t.id === "logoutBtn" || (t.id === "navAuth" && currentUser) || (t.id === "mNavAuth" && currentUser)) {
+    e.preventDefault();
+    doLogout().then(() => { location.hash = "#/"; });
+  }
+}
+
+function globalSubmits(e) {
+  const f = e.target;
+  if (f.id === "loginForm") { e.preventDefault(); handleLogin(f); }
+  else if (f.id === "signupForm") { e.preventDefault(); handleSignup(f); }
+  else if (f.id === "forgotForm") { e.preventDefault(); handleForgot(f); }
+  else if (f.id === "resetForm") { e.preventDefault(); handleReset(f); }
+  else if (f.id === "contactForm") { e.preventDefault(); toast("Demo only — message not sent."); f.reset(); }
+}
+
+/* ---------- Page bindings (per-page, no document listeners) ---------- */
+function bindPage(key) {
+  document.querySelectorAll("#taskFilters .filter-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("#taskFilters .filter-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderTasks(btn.dataset.cat);
+    });
+  });
+
+  const sbtn = document.getElementById("spinBtn");
+  if (sbtn) sbtn.addEventListener("click", spin);
+  const cbtn = document.getElementById("checkinBtn");
+  if (cbtn) cbtn.addEventListener("click", checkin);
+
+  const cp = document.getElementById("copyBtn");
+  if (cp) cp.addEventListener("click", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(DEMO.referral.link).catch(() => {});
+    toast("Demo link copied (preview only).");
+  });
+
+  const mp = document.getElementById("methodPick");
+  if (mp) mp.addEventListener("click", e => {
+    const b = e.target.closest("button[data-m]");
+    if (!b) return;
+    mp.querySelectorAll("button").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+  });
+  const mb = document.getElementById("menuBtn");
+  mb.onclick = () => {
+    const open = document.getElementById("mobileMenu").classList.toggle("open");
+    mb.setAttribute("aria-expanded", String(open));
+  };
+}
+
+/* ---------- Demo spin and daily check-in (non-cash demo points only) ---------- */
+let spinUsed = false;
+let checkinUsed = false;
+let spinRotation = 0;
+
+function renderCalendar() {
+  const cal = document.getElementById("cal");
+  if (!cal) return;
+
+  cal.innerHTML = DEMO.calendar.map((claimed, index) => `
+    <div class="cal-day ${claimed ? "claimed" : ""} ${index === 13 ? "today" : ""}">
+      ${index + 1}
+    </div>
+  `).join("");
+}
+
+function spin() {
+  const wheel = document.getElementById("wheel");
+  const result = document.getElementById("spinResult");
+  const button = document.getElementById("spinBtn");
+
+  if (!wheel || !result || !button) return;
+
+  if (spinUsed) {
+    result.textContent = "Today's demo spin is already used.";
+    return;
+  }
+
+  spinUsed = true;
+  button.disabled = true;
+  button.textContent = "Spinning...";
+
+  const rewards = [5, 10, 15, 20, 25, 30];
+  const reward = rewards[Math.floor(Math.random() * rewards.length)];
+
+  spinRotation += 1440 + Math.floor(Math.random() * 360);
+  wheel.style.transform = `rotate(${spinRotation}deg)`;
+
+  setTimeout(() => {
+    DEMO.loyaltyPoints += reward;
+
+    const pts = document.getElementById("pts");
+    if (pts) pts.textContent = DEMO.loyaltyPoints;
+
+    result.textContent = `Demo result: +${reward} loyalty points (no cash value).`;
+    button.textContent = "Spin completed";
+  }, 2500);
+}
+
+function checkin() {
+  const button = document.getElementById("checkinBtn");
+  if (!button) return;
+
+  if (checkinUsed) {
+    toast("Today's demo check-in is already completed.");
+    return;
+  }
+
+  checkinUsed = true;
+  DEMO.loyaltyPoints += 10;
+
+  const pts = document.getElementById("pts");
+  if (pts) pts.textContent = DEMO.loyaltyPoints;
+
+  DEMO.calendar[13] = 1;
+  renderCalendar();
+
+  button.disabled = true;
+  button.textContent = "Checked in";
+
+  toast("10 demo loyalty points added!");
+}
+
+/* Demo task/survey/offer buttons: never completes a real task */
+function delegatedClicks(e) {
+  const start = e.target.closest("[data-start],[data-survey],[data-offer]");
+  if (!start || start.disabled) return;
+  e.preventDefault();
+  toast("Demo only — tasks are sample content and cannot be completed for real yet.");
+}
+
+/* ---------- Helpers ---------- */
+function setErr(id, msg) {
+  const el = document.getElementById(id);
+  if (!el) return !msg;
+  el.textContent = msg || "";
+  const input = el.previousElementSibling;
+  if (input && input.classList && input.tagName === "INPUT") input.classList.toggle("error", !!msg);
+  return !msg;
+}
+
+function setFormBusy(form, busy, btnId, busyText, idleText) {
+  const btn = document.getElementById(btnId);
+  if (form) form.dataset.busy = busy ? "1" : "";
+  if (btn) { btn.disabled = busy; btn.textContent = busy ? busyText : idleText; }
+}
+
+function friendlyAuthError(err) {
+  const m = (err && err.message || "").toLowerCase();
+  if (m.includes("invalid login")) return "Email or password is incorrect.";
+  if (m.includes("email not confirmed")) return "Please confirm your email first. Check your inbox for the link.";
+  if (m.includes("already registered") || m.includes("already been registered") || m.includes("user already")) return "An account with this email already exists. Try logging in.";
+  if (m.includes("password should be at least") || m.includes("password")) return "Password doesn't meet the requirements. " + (err.message || "");
+  if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Please wait a few minutes and try again.";
+  if (m.includes("invalid email")) return "Enter a valid email address.";
+  if (m.includes("network") || m.includes("fetch")) return "Network error. Check your connection and try again.";
+  return err && err.message ? err.message : "Something went wrong. Please try again.";
+}
+
+/* ---------- Handlers: login / signup / forgot / logout ---------- */
+async function handleLogin(form) {
+  if (form.dataset.busy === "1") return;
+  if (!sb) { setErr("loginFormErr", "Authentication is unavailable right now. Please try later."); return; }
+  const email = document.getElementById("le").value.trim();
+  const pw = document.getElementById("lp").value;
+  const ok = [
+    setErr("leErr", /\S+@\S+\.\S+/.test(email) ? "" : "Enter a valid email."),
+    setErr("lpErr", pw ? "" : "Enter your password.")
+  ].every(Boolean);
+  setErr("loginFormErr", "");
+  if (!ok) return;
+
+  setFormBusy(form, true, "loginSubmit", "Logging in…", "Log in");
+  try {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+    if (error) { setErr("loginFormErr", friendlyAuthError(error)); return; }
+    if (data && data.session) {
+      currentSession = data.session;
+      currentUser = data.session.user;
+      updateNav();
+      location.hash = "#/dashboard";
+    }
+  } catch (err) {
+    setErr("loginFormErr", friendlyAuthError(err));
+  } finally {
+    setFormBusy(form, false, "loginSubmit", "", "Log in");
+  }
+}
+
+async function handleSignup(form) {
+  if (form.dataset.busy === "1") return;
+  if (!sb) { setErr("signupFormErr", "Sign-up is unavailable right now. Please try later."); return; }
+  const name = document.getElementById("sn").value.trim();
+  const email = document.getElementById("se").value.trim();
+  const p = document.getElementById("sp").value;
+  const c = document.getElementById("sc").value;
+  const termsOk = document.getElementById("terms").checked;
+
+  const ok = [
+    setErr("snErr", name.length >= 2 ? "" : "Enter your full name."),
+    setErr("seErr", /\S+@\S+\.\S+/.test(email) ? "" : "Enter a valid email."),
+    setErr("spErr", p.length >= 8 ? "" : "Use at least 8 characters."),
+    setErr("scErr", c && c === p ? "" : "Passwords do not match.")
+  ].every(Boolean);
+  setErr("termsErr", termsOk ? "" : "Please accept the terms to continue.");
+  setErr("signupFormErr", "");
+  if (!ok || !termsOk) return;
+
+  setFormBusy(form, true, "signupSubmit", "Creating account…", "Create account");
+  try {
+    const { data, error } = await sb.auth.signUp({
+      email,
+      password: p,
+      options: {
+        data: { full_name: name },
+        emailRedirectTo: EMAIL_REDIRECT_URL
+      }
+    });
+    if (error) { setErr("signupFormErr", friendlyAuthError(error)); return; }
+    // Supabase returns a user with an empty identities array when the email already exists.
+    if (data && data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setErr("signupFormErr", "An account with this email already exists. Try logging in.");
+      return;
+    }
+    form.reset();
+    location.hash = "#/verify";
+  } catch (err) {
+    setErr("signupFormErr", friendlyAuthError(err));
+  } finally {
+    setFormBusy(form, false, "signupSubmit", "", "Create account");
+  }
+}
+
+async function handleForgot(form) {
+  if (form.dataset.busy === "1") return;
+  if (!sb) { setErr("forgotFormErr", "Password reset is unavailable right now."); return; }
+  const email = document.getElementById("fe").value.trim();
+  setErr("forgotOk", "");
+  setErr("forgotFormErr", "");
+  if (!setErr("feErr", /\S+@\S+\.\S+/.test(email) ? "" : "Enter a valid email.")) return;
+
+  setFormBusy(form, true, "resetBtn", "Sending…", "Send reset link");
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: PASSWORD_RESET_REDIRECT_URL });
+    if (error) { setErr("forgotFormErr", friendlyAuthError(error)); return; }
+    setErr("forgotOk", "If an account exists for this email, a reset link is on its way. Check your inbox.");
+  } catch (err) {
+    setErr("forgotFormErr", friendlyAuthError(err));
+  } finally {
+    setFormBusy(form, false, "resetBtn", "", "Send reset link");
+  }
+}
+
+async function doLogout() {
+  try { if (sb) await sb.auth.signOut(); } catch (_) { /* ignore: local state cleared below */ }
+  currentSession = null;
+  currentUser = null;
+  updateNav();
+}
+
+/* ---------- Dashboard: real data only, zero defaults for new users ---------- */
+function loginPrompt(purpose) {
+  return `<div class="empty fade-in"><h3>Log in to ${escapeHtml(purpose)}</h3><p>Your balances and history are private to your account.</p><div style="margin-top:14px"><a href="#/login" class="btn btn-primary btn-sm">Log in</a></div></div>`;
+}
+
+function errorBlock(title, msg) {
+  return `<div class="empty fade-in"><h3>${escapeHtml(title)}</h3><p>${escapeHtml(msg)}</p><div style="margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="render()">Try again</button></div></div>`;
+}
+
+function txTable(list) {
+  if (!list || !list.length) {
+    return emptyState("No transactions yet", "Activity will appear here once it is recorded on your account.");
+  }
+  const rows = list.map(t => {
+    const when = t.created_at ? new Date(t.created_at).toLocaleDateString("en-IN") : "—";
+    const desc = escapeHtml(t.description || t.type || t.reason || "Transaction");
+    const amt = Number(t.amount != null ? t.amount : (t.coins != null ? t.coins : 0));
+    const cls = amt < 0 ? "neg" : "pos";
+    return `<tr><td>${when}</td><td>${desc}</td><td class="num ${cls}">${amt > 0 ? "+" : ""}${amt.toLocaleString("en-IN")}</td></tr>`;
+  }).join("");
+  return `<div class="table-wrap"><table class="tx-table"><thead><tr><th>Date</th><th>Description</th><th style="text-align:right">Coins</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/* Wallet page: real data only, scoped to the logged-in user */
+async function loadWallet(token) {
+  const root = document.getElementById("walletRoot");
+  if (!root) return;
+  if (!sb || !currentUser) { root.innerHTML = loginPrompt("view your wallet"); return; }
+  root.innerHTML = loadingState();
+  try {
+    const uid = currentUser.id;
+    const [walletRes, txRes] = await Promise.all([
+      sb.from("wallets").select("available_coins, pending_coins").eq("user_id", uid).maybeSingle(),
+      sb.from("transactions").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(20)
+    ]);
+    if (token !== renderToken) return;
+    if (walletRes.error) { root.innerHTML = errorBlock("Couldn't load your wallet", walletRes.error.message || "Unknown error"); return; }
+    const available = Number((walletRes.data && walletRes.data.available_coins) || 0);
+    const pending = Number((walletRes.data && walletRes.data.pending_coins) || 0);
+    const txHtml = txRes.error
+      ? `<p class="muted">Transactions unavailable: ${escapeHtml(txRes.error.message || "unknown error")}</p>`
+      : txTable(txRes.data);
+    root.innerHTML = `
+      <div class="grid-2" style="margin-bottom:18px">
+        <div class="card balance-card"><div class="muted" style="font-size:13px">Available coins</div><div class="balance-big">${coins(available)}</div><div class="rate-box">≈ ${inr(rupeesFromCoins(available))}</div></div>
+        <div class="card static"><div class="muted" style="font-size:13px">Pending coins</div><div class="balance-big" style="color:var(--warn)">${coins(pending)}</div><div class="rate-box">Awaiting approval</div></div>
+      </div>
+      <div class="card static" style="margin-bottom:18px">
+        <h3>Conversion</h3>
+        <p class="muted" style="margin-top:8px;font-size:14px">100 coins = ₹1 (proposed). Minimum redemption: 10,000 coins = ₹100. Withdrawals are not yet connected.</p>
+      </div>
+      <div class="card static"><h3>Transaction history</h3><div style="margin-top:8px">${txHtml}</div></div>`;
+  } catch (err) {
+    if (token !== renderToken) return;
+    root.innerHTML = errorBlock("Something went wrong", err.message || "Please try again.");
+  }
+}
+
+/* Dashboard: real data only; zero defaults for new users */
+async function loadDashboard(token) {
+  const root = document.getElementById("dashRoot");
+  if (!root) return;
+  if (!sb || !currentUser) { root.innerHTML = loginPrompt("view your dashboard"); return; }
+  root.innerHTML = loadingState();
+  try {
+    const uid = currentUser.id;
+    const [profileRes, walletRes, txRes, doneRes] = await Promise.all([
+      sb.from("user_profiles").select("full_name").eq("user_id", uid).maybeSingle(),
+      sb.from("wallets").select("available_coins, pending_coins").eq("user_id", uid).maybeSingle(),
+      sb.from("transactions").select("*").eq("user_id", uid).order("created_at", { ascending: false }).limit(5),
+      sb.from("task_completions").select("id", { count: "exact", head: true }).eq("user_id", uid)
+    ]);
+    if (token !== renderToken) return;
+
+    if (profileRes.error || walletRes.error) {
+      const err = profileRes.error || walletRes.error;
+      root.innerHTML = demoErrorBlock("We couldn't load your account data: " + (err.message || "unknown error") + ". Balances are hidden until this is resolved.");
+      return;
+    }
+
+    const name = (profileRes.data && profileRes.data.full_name) || (currentUser.user_metadata && currentUser.user_metadata.full_name) || "there";
+    const available = Number((walletRes.data && walletRes.data.available_coins) || 0);
+    const pending = Number((walletRes.data && walletRes.data.pending_coins) || 0);
+    const completed = doneRes.error ? "—" : String(doneRes.count || 0);
+    const txHtml = txRes.error
+      ? `<p class="muted">Transactions unavailable: ${escapeHtml(txRes.error.message || "unknown error")}</p>`
+      : txTable(txRes.data);
+
+    root.innerHTML = `
+      ${pageHead("Welcome, " + escapeHtml(name), "Your EARNVERSE account overview.")}
+      <div class="grid-3" style="margin-bottom:18px">
+        <div class="card static stat"><div class="label">Available coins</div><div class="value">${coins(available)}</div><div class="sub">≈ ${inr(rupeesFromCoins(available))}</div></div>
+        <div class="card static stat"><div class="label">Pending coins</div><div class="value" style="color:var(--warn)">${coins(pending)}</div><div class="sub">Awaiting approval</div></div>
+        <div class="card static stat"><div class="label">Completed tasks</div><div class="value">${completed}</div><div class="sub">Approved by providers</div></div>
+      </div>
+      <div class="card static" style="margin-bottom:18px"><h3>Recent transactions</h3><div style="margin-top:8px">${txHtml}</div></div>
+      <div class="card static" style="margin-bottom:18px">
+        <h3>Get started</h3>
+        <p style="margin:6px 0 14px">Complete tasks to earn coins. Balances update here once tasks are approved.</p>
+        <div class="filters" style="margin:0"><a href="#/earn" class="btn btn-primary btn-sm">Browse tasks</a><a href="#/wallet" class="btn btn-ghost btn-sm">View wallet</a></div>
+      </div>
+      <p class="muted" style="font-size:12px">Coins are shown at 100 coins = ₹1. Redemption is not yet available in this build.</p>`;
+  } catch (err) {
+    if (token !== renderToken) return;
+    root.innerHTML = demoErrorBlock("Something went wrong loading your dashboard. " + (err.message || ""));
+  }
+}
+
+async function handleReset(form) {
+  if (form.dataset.busy === "1") return;
+  if (!sb) { setErr("resetFormErr", "Unavailable right now."); return; }
+  const p = document.getElementById("rp").value;
+  const c = document.getElementById("rpc").value;
+  const ok = [
+    setErr("rpErr", p.length >= 8 ? "" : "Use at least 8 characters."),
+    setErr("rpcErr", c === p ? "" : "Passwords do not match.")
+  ].every(Boolean);
+  setErr("resetFormErr", "");
+  if (!ok) return;
+
+  setFormBusy(form, true, "resetSubmit", "Updating…", "Update password");
+  try {
+    const { error } = await sb.auth.updateUser({ password: p });
+    if (error) { setErr("resetFormErr", friendlyAuthError(error)); return; }
+    toast("Password updated.");
+    location.hash = "#/dashboard";
+  } catch (err) {
+    setErr("resetFormErr", friendlyAuthError(err));
+  } finally {
+    setFormBusy(form, false, "resetSubmit", "", "Update password");
+  }
+}
+
+function demoErrorBlock(msg) {
+  return `<div class="empty fade-in"><h3>Dashboard unavailable</h3><p>${escapeHtml(msg)}</p><div style="margin-top:14px"><button class="btn btn-ghost btn-sm" onclick="render()">Try again</button></div></div>`;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* ---------- Session management ---------- */
+let authSubscribed = false;
+async function initSession() {
+  if (!sb) { updateNav(); return; }
+  try {
+    const { data } = await sb.auth.getSession();
+    currentSession = data && data.session ? data.session : null;
+    currentUser = currentSession ? currentSession.user : null;
+  } catch (_) {
+    currentSession = null;
+    currentUser = null;
+  }
+  updateNav();
+  if (!authSubscribed) {
+    authSubscribed = true;
+    sb.auth.onAuthStateChange((event, session) => {
+      currentSession = session || null;
+      currentUser = session ? session.user : null;
+      updateNav();
+      if (event === "SIGNED_OUT" && ["/dashboard"].includes(currentPath())) location.hash = "#/login";
+      if (event === "PASSWORD_RECOVERY") location.hash = "#/reset";
+    });
+  }
+}
+
+/* ---------- Boot ---------- */
+bindGlobalOnce();
+const authInitPromise = initSession();
+window.addEventListener("hashchange", render);
+authInitPromise.then(() => render());
+</script>
+</body>
+</html>
